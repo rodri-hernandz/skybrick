@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skybrick · Your share of the internet</title>
+<meta name="description" content="Skybrick is a pre-launch concept to let individuals own a fraction of a real, leased data center, starting at US$1,000. Join the waitlist.">
+<meta property="og:title" content="Skybrick · Your share of the internet">
+<meta property="og:description" content="A pre-launch concept: fractional ownership of real, leased data centers for individual investors.">
+<meta name="theme-color" content="#E8E9E4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FF3933'/><stop offset='1' stop-color='%23FF874A'/></linearGradient></defs><rect x='6' y='6' width='20' height='20' fill='url(%23g)'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="scrollcraft.css">
+<style>
+  /* ------------------------------------------------------------ tokens --
+     Drawing set on drafting paper. One hard cut to the server hall (act 6),
+     so the accent carries two stops of one hue (taste.md, Colour). */
+  :root {
+    --sc-canvas:     #E8E9E4;
+    --sc-surface:    #F2F3EF;
+    --sc-ink:        #15181B;
+    --sc-ink-soft:   #4A5157;
+    --sc-accent:     #F23A1F;
+    --sc-accent-ink: #15181B;
+    --sc-font-display: "Geist", system-ui, sans-serif;
+    --sc-font-text:    "Geist", system-ui, sans-serif;
+    --sc-font-mono:    "Geist Mono", ui-monospace, monospace;
+    --sc-shadow-color: 80 6% 40%;
+    --sc-edge: none;
+
+    --brick-a: #FF3933;
+    --brick-b: #FF874A;
+    --line: #22272B;
+    --line-soft: color-mix(in oklab, #22272B 42%, transparent);
+    --grid-minor: color-mix(in oklab, #22272B 6%, transparent);
+    --grid-major: color-mix(in oklab, #22272B 11%, transparent);
+    --tb-h: 0px;
+  }
+  body { background: var(--sc-canvas); }
+  .sc-grain { opacity: 0.035; }
+
+  .mono { font-family: var(--sc-font-mono); font-size: var(--sc-t-xs); letter-spacing: 0.06em; text-transform: uppercase; }
+  .ink-soft { color: var(--sc-ink-soft); }
+  h1, h2, h3 { font-weight: 500; }
+  a { color: inherit; }
+
+  /* Every drawn stroke shares one weight and one ink. */
+  .draw path, .draw polygon, .draw polyline, .draw line, .draw rect, .draw circle, .draw ellipse {
+    fill: none; stroke: var(--line); stroke-width: 1.15; vector-effect: non-scaling-stroke;
+    stroke-linejoin: round; stroke-linecap: round;
+  }
+  .draw .soft { stroke: var(--line-soft); }
+  .draw .brick-fill, .brick-fill { fill: url(#brickGrad); stroke: none; }
+  .draw .dash { stroke-dasharray: 3 4; }
+  .draw text { font-family: var(--sc-font-mono); font-size: 12.5px; letter-spacing: 0.08em; fill: var(--sc-ink-soft); stroke: none; }
+
+  /* Intro draw: paths start undrawn and draw in sequence once the page is ready. */
+  .js .cover__bldg [data-d] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .js.is-drawn .cover__bldg [data-d] {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 900ms var(--sc-ease-out);
+    transition-delay: calc(var(--i, 0) * 14ms);
+  }
+
+  /* ------------------------------------------------------- title block --
+     The grammar's nav: an architectural title block, fixed. */
+  .tb {
+    position: fixed; z-index: var(--sc-z-chrome);
+    right: clamp(0.75rem, 2vw, 1.75rem); bottom: clamp(0.75rem, 2vw, 1.75rem);
+    display: grid; grid-template-columns: auto auto auto auto; align-items: stretch;
+    background: var(--sc-surface); color: var(--sc-ink);
+    border: 1px solid var(--line);
+    box-shadow: var(--sc-e1);
+    font-size: var(--sc-t-sm);
+  }
+  .tb > * { padding: 0.55rem 0.9rem; display: flex; flex-direction: column; justify-content: center; }
+  .tb > * + * { border-left: 1px solid var(--line); }
+  .tb__mark img { height: 22px; width: auto; }
+  .tb__label { font-family: var(--sc-font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-ink-soft); line-height: 1.2; }
+  .tb__val { line-height: 1.3; white-space: nowrap; }
+  .tb__sheet { position: relative; }
+  .tb__sheet summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; }
+  .tb__sheet summary::-webkit-details-marker { display: none; }
+  .tb__sheet summary .tb__val::after { content: " ▴"; color: var(--sc-ink-soft); font-size: 0.7em; }
+  .tb__index {
+    position: absolute; bottom: calc(100% + 1px); left: -1px; min-width: 16rem;
+    margin: 0; padding: 0.4rem 0; list-style: none;
+    background: var(--sc-surface); border: 1px solid var(--line); box-shadow: var(--sc-e2);
+  }
+  .tb__index a { display: grid; grid-template-columns: 3.4rem 1fr; padding: 0.35rem 0.9rem; text-decoration: none; }
+  .tb__index a:hover, .tb__index a[aria-current="true"] { background: color-mix(in oklab, var(--sc-ink) 6%, transparent); }
+  .tb__index .mono { color: var(--sc-ink-soft); }
+  .tb__brick[hidden] { display: none; }
+  .tb__brick .tb__val { font-family: var(--sc-font-mono); }
+  .tb__brick .tb__val::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em; background: linear-gradient(135deg, var(--brick-a), var(--brick-b)); vertical-align: -0.02em; }
+  .tb__cta {
+    background: var(--sc-accent); color: var(--sc-accent-ink); text-decoration: none; font-weight: 500;
+    justify-content: center; transition: background-color var(--sc-d-fast) var(--sc-ease-out), transform 120ms var(--sc-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) { .tb__cta:hover { background: #FF5A3C; } }
+  .tb__cta:active { transform: translateY(1px); }
+
+  @media (max-width: 860px) {
+    :root { --tb-h: 56px; }
+    .tb { left: 0; right: 0; bottom: 0; grid-template-columns: auto 1fr auto; border-width: 1px 0 0; box-shadow: none; height: var(--tb-h); padding-bottom: env(safe-area-inset-bottom); }
+    .tb > * { padding: 0.4rem 0.8rem; min-width: 0; }
+    .tb__val { overflow: hidden; text-overflow: ellipsis; }
+    .tb__cta { white-space: nowrap; }
+    .tb__brick { display: none; }
+    .tb__index { left: 0; right: auto; }
+  }
+
+  /* --------------------------------------------------------- shared --- */
+  .sheet-tag { display: flex; gap: 1rem; align-items: baseline; color: var(--sc-ink-soft); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1.25rem;
+    background: var(--sc-accent); color: var(--sc-accent-ink); font-weight: 500; text-decoration: none;
+    border: 0; cursor: pointer; white-space: nowrap;
+    transition: background-color var(--sc-d-fast) var(--sc-ease-out), transform 120ms var(--sc-ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) { .btn:hover { background: #FF5A3C; } }
+  .btn:active { transform: translateY(1px); }
+  .btn--ghost { background: transparent; color: var(--sc-ink); box-shadow: inset 0 0 0 1px currentColor; }
+  @media (hover: hover) and (pointer: fine) { .btn--ghost:hover { background: color-mix(in oklab, currentColor 8%, transparent); } }
+  .link { text-decoration: underline; text-underline-offset: 0.22em; }
+
+  /* ------------------------------------------------------ 1 · cover --- */
+  .cover [data-sc-stage] { overflow: clip; }
+  .plane { position: absolute; will-change: transform; }
+  .cover__grid {
+    inset: -6%;
+    background-image:
+      linear-gradient(var(--grid-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+    background-size: 96px 96px, 96px 96px, 16px 16px, 16px 16px;
+  }
+  .cover__bldg { right: -1vw; top: 6vh; width: min(64vw, 1100px); height: auto; overflow: visible; }
+  .cover__tool { right: -7vw; bottom: -16vh; width: 34vw; height: auto; overflow: visible; }
+  .cover__tool polygon { stroke: color-mix(in oklab, var(--line) 30%, transparent); fill: color-mix(in oklab, #ffffff 18%, transparent); }
+  .cover__tool line { stroke: color-mix(in oklab, var(--line) 26%, transparent); }
+  .cover__copy { position: absolute; left: var(--sc-gutter); bottom: 15vh; width: min(46rem, 48vw); z-index: var(--sc-z-copy); }
+  .cover__copy h1 { font-size: clamp(2.6rem, 1.1rem + 4.3vw, 5.1rem); line-height: 0.98; letter-spacing: -0.04em; max-width: 11ch; margin: 0 0 1.4rem; }
+  .cover__copy p { font-size: var(--sc-t-lg); line-height: 1.45; max-width: 34ch; margin: 0 0 2rem; color: var(--sc-ink); text-wrap: pretty; }
+  .cover__copy .row { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+  .cover__status { position: absolute; left: var(--sc-gutter); top: clamp(1.25rem, 4vh, 2.5rem); display: flex; gap: 1.5rem; align-items: center; z-index: var(--sc-z-copy); }
+  .cover__status img { height: 26px; width: auto; }
+
+  @media (max-width: 860px) {
+    .cover__bldg { width: 128vw; right: -22vw; top: 11vh; }
+    .cover__tool { width: 70vw; right: -26vw; bottom: auto; top: 32vh; }
+    .cover__copy { width: auto; right: var(--sc-gutter); bottom: calc(var(--tb-h) + 6vh); }
+    .cover__copy h1 { font-size: clamp(2.3rem, 1.2rem + 5.4vw, 3.2rem); }
+    .cover__copy p { font-size: var(--sc-t-base); margin-bottom: 1.4rem; }
+  }
+
+  /* ------------------------------------------------------ 2 · scale --- */
+  .scale .sc-wrap { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+  .scale h2 { font-size: var(--sc-t-2xl); letter-spacing: -0.03em; line-height: 1.08; max-width: 18ch; text-wrap: balance; }
+  .schedule { margin: 0; border-top: 1px solid var(--line); }
+  .schedule > div { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr; gap: 0.4rem 2rem; padding: 1.6rem 0 1.5rem; border-bottom: 1px solid var(--line-soft); }
+  .schedule dt { font-size: var(--sc-t-2xl); letter-spacing: -0.03em; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .schedule dt small { font-size: 0.42em; letter-spacing: 0; font-weight: 400; margin-left: 0.15em; }
+  .schedule dd { margin: 0; }
+  .schedule dd p { margin: 0 0 0.5rem; max-width: 44ch; }
+  .schedule .src { font-family: var(--sc-font-mono); font-size: 0.72rem; letter-spacing: 0.04em; color: var(--sc-ink-soft); }
+  @media (max-width: 860px) {
+    .scale .sc-wrap { grid-template-columns: 1fr; }
+    .schedule > div { grid-template-columns: 1fr; }
+  }
+
+  /* ----------------------------------------------------- 3 · access --- */
+  .access [data-sc-stage] { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 4vw; padding-inline: var(--sc-gutter); }
+  .access__draw { width: 100%; height: auto; overflow: visible; }
+  .access__lines { position: relative; min-height: 15rem; }
+  .access__lines p { position: absolute; inset: 0 auto auto 0; font-size: var(--sc-t-xl); line-height: 1.25; letter-spacing: -0.02em; max-width: 22ch; margin: 0; text-wrap: balance; }
+  .access__lines p:last-child { color: var(--sc-ink); }
+  .access__lines em { font-style: normal; background: linear-gradient(transparent 62%, color-mix(in oklab, var(--brick-b) 45%, transparent) 62%); }
+  @media (max-width: 860px) {
+    .access [data-sc-stage] { grid-template-columns: 1fr; align-content: center; gap: 2rem; padding-bottom: var(--tb-h); }
+    .access__lines { min-height: 11rem; }
+  }
+
+  /* ------------------------------------------------------- 4 · idea --- */
+  .idea .sc-wrap { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+  .idea h2 { font-size: var(--sc-t-3xl); letter-spacing: -0.035em; line-height: 1.02; }
+  .idea__fig { position: relative; margin: 0; }
+  .idea__fig svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .idea__fig .top { position: absolute; inset: 0; background: var(--sc-canvas); }
+  .idea__fig figcaption { margin-top: 0.9rem; }
+  @media (max-width: 860px) { .idea .sc-wrap { grid-template-columns: 1fr; } }
+
+  /* --------------------------------------------------------- 5 · how --- */
+  .how [data-sc-stage] { display: flex; align-items: center; }
+  .rail { display: flex; gap: clamp(2rem, 5vw, 5rem); padding-inline: var(--sc-gutter); align-items: stretch; will-change: transform; }
+  .rail > * { flex: 0 0 auto; }
+  .rail__lead { width: clamp(17rem, 30vw, 28rem); display: flex; flex-direction: column; justify-content: center; }
+  .rail__lead h2 { font-size: var(--sc-t-3xl); letter-spacing: -0.035em; line-height: 1.02; margin: 0.6rem 0 1.2rem; }
+  .step { width: clamp(16rem, 24vw, 22rem); border-left: 1px solid var(--line-soft); padding: 0.4rem 0 0.4rem clamp(1.2rem, 2vw, 2rem); display: flex; flex-direction: column; gap: 0.9rem; }
+  .step svg { width: 100%; max-width: 15rem; height: auto; overflow: visible; }
+  .step h3 { font-size: var(--sc-t-xl); letter-spacing: -0.02em; margin: 0; line-height: 1.1; }
+  .step p { margin: 0; color: var(--sc-ink-soft); max-width: 34ch; text-wrap: pretty; }
+  .rail__note { width: clamp(16rem, 24vw, 22rem); display: flex; flex-direction: column; justify-content: center; gap: 1rem; padding-right: 8vw; }
+  .rail__note p { font-size: var(--sc-t-lg); line-height: 1.4; letter-spacing: -0.01em; margin: 0; max-width: 26ch; }
+  @media (prefers-reduced-motion: no-preference) {
+    .js .step, .js .rail__note { opacity: var(--settle, 1); transform: translateY(calc((1 - var(--settle, 1)) * 24px)); }
+  }
+
+  /* ---------------------------------------------------- 6 · power on ---
+     The hard cut: one hue, a lighter stop on the dark ground. */
+  .power { --sc-canvas: #0E1113; --sc-ink: #ECEDE8; --sc-ink-soft: #9DA5A9; --sc-accent: #FF5B3D; background: var(--sc-canvas); color: var(--sc-ink); }
+  .power [data-sc-stage] { background: var(--sc-canvas); }
+  .power canvas { position: absolute; right: 3vw; top: 9vh; width: 60vw; height: 72vh; }
+  .power__copy { position: absolute; left: var(--sc-gutter); bottom: 14vh; width: min(30rem, 32vw); }
+  .power__copy > div { position: absolute; left: 0; bottom: 0; width: 100%; }
+  .power__copy p.big { font-size: var(--sc-t-2xl); letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 1rem; text-wrap: balance; }
+  .power__copy p.small { color: var(--sc-ink-soft); margin: 0 0 1.4rem; max-width: 32ch; }
+  .power__coord { font-family: var(--sc-font-mono); color: var(--sc-ink); }
+  .power__label { position: absolute; right: 3vw; top: calc(9vh + 72vh + 0.8rem); color: var(--sc-ink-soft); }
+  .power .btn--ghost { color: var(--sc-ink); pointer-events: auto; }
+  @media (max-width: 860px) {
+    .power canvas { left: var(--sc-gutter); right: var(--sc-gutter); width: auto; top: 8vh; height: 44vh; }
+    .power__label { top: calc(8vh + 44vh + 0.6rem); left: var(--sc-gutter); right: auto; }
+    .power__copy { width: auto; right: var(--sc-gutter); bottom: calc(var(--tb-h) + 5vh); }
+  }
+
+  /* ---------------------------------------------------- 7 · plainly --- */
+  .plain .sc-wrap { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2.5rem clamp(1.5rem, 3vw, 3rem); }
+  .plain__head { grid-column: 1 / span 12; }
+  .plain__head h2 { font-size: var(--sc-t-3xl); letter-spacing: -0.035em; line-height: 1.02; max-width: 16ch; }
+  .plain__col { grid-column: span 4; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+  .plain__col h3 { font-size: var(--sc-t-lg); margin: 0.35rem 0 1rem; letter-spacing: -0.01em; }
+  .plain__col p, .plain__col li { color: var(--sc-ink-soft); }
+  .plain__col p { margin: 0 0 0.9rem; max-width: 40ch; }
+  .plain__col ul { margin: 0; padding: 0; list-style: none; }
+  .plain__col li { padding: 0.75rem 0; border-bottom: 1px solid var(--line-soft); display: grid; grid-template-columns: 4.2rem 1fr; gap: 1rem; }
+  .plain__col li b { color: var(--sc-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+  @media (max-width: 1000px) { .plain__col { grid-column: span 12; } }
+
+  /* ---------------------------------------------------- 8 · waitlist --- */
+  .close [data-sc-stage] { display: grid; grid-template-rows: 1fr auto; padding: 0 var(--sc-gutter) calc(var(--tb-h) + 1.25rem); }
+  .close__main { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 4vw; }
+  .close h2 { font-size: var(--sc-t-4xl); letter-spacing: -0.045em; line-height: 0.96; margin: 0 0 1.4rem; }
+  .close__main p { max-width: 36ch; margin: 0 0 1.8rem; }
+  .close__draw { width: 100%; height: auto; overflow: visible; }
+  .close__note { margin-top: 0.9rem; }
+  .foot { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; align-items: center; border-top: 1px solid var(--line); padding-top: 1rem; font-size: var(--sc-t-xs); color: var(--sc-ink-soft); padding-right: clamp(0px, 34vw, 32rem); }
+  .foot img { height: 18px; width: auto; }
+  .foot p { margin: 0; }
+  .foot .legal { flex-basis: 100%; max-width: 90ch; }
+  @media (max-width: 860px) {
+    .close__main { grid-template-columns: 1fr; align-content: center; }
+    .close__draw { order: -1; max-height: 26vh; }
+    .close h2 { font-size: var(--sc-t-3xl); }
+    .foot { padding-right: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plane { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+<span data-sc-progress></span>
+<div class="sc-grain" aria-hidden="true"></div>
+
+<!-- Shared SVG defs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="brickGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF3933"/><stop offset="1" stop-color="#FF874A"/>
+    </linearGradient>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#22272B" stroke-width="1.1"/>
+    </pattern>
+  </defs>
+</svg>
+
+<!-- The title block: this grammar's navigation -->
+<nav class="tb" aria-label="Sheets">
+  <a class="tb__mark" href="#top" aria-label="Skybrick, back to the cover"><img src="assets/skybrick-ink.png" width="504" height="168" alt="Skybrick"></a>
+  <details class="tb__sheet">
+    <summary><span class="tb__label">Sheet</span><span class="tb__val" id="tbSheet">A-01 · Cover</span></summary>
+    <ol class="tb__index" id="tbIndex"></ol>
+  </details>
+  <div class="tb__brick" id="tbBrick" hidden><span class="tb__label">Your brick</span><span class="tb__val" id="tbBrickVal">N/A</span></div>
+  <a class="tb__cta" href="#waitlist">Join the waitlist</a>
+</nav>
+
+<main>
+
+  <!-- 1 · COVER -->
+  <section id="top" class="cover" data-sc-act="pin" data-sc-span="2.2" data-sheet="A-01" data-sheet-name="Cover">
+    <div data-sc-stage>
+      <div class="plane cover__grid" aria-hidden="true"></div>
+      <svg class="plane cover__bldg draw" id="coverDraw" viewBox="0 0 1000 640" aria-hidden="true"></svg>
+      <svg class="plane cover__tool draw" viewBox="0 0 600 520" aria-hidden="true">
+        <polygon points="40,500 560,500 40,40"/>
+        <polygon points="130,440 400,440 130,200"/>
+        <line x1="60" y1="500" x2="60" y2="486"/><line x1="100" y1="500" x2="100" y2="490"/><line x1="140" y1="500" x2="140" y2="486"/>
+        <line x1="180" y1="500" x2="180" y2="490"/><line x1="220" y1="500" x2="220" y2="486"/><line x1="260" y1="500" x2="260" y2="490"/>
+        <line x1="300" y1="500" x2="300" y2="486"/><line x1="340" y1="500" x2="340" y2="490"/><line x1="380" y1="500" x2="380" y2="486"/>
+      </svg>
+      <div class="cover__status">
+        <img src="assets/skybrick-ink.png" width="504" height="168" alt="Skybrick">
+        <span class="mono ink-soft">Pre-launch concept</span>
+      </div>
+      <div class="cover__copy" data-sc-cue="0 0.7 0">
+        <h1>Your share of the internet.</h1>
+        <p>Skybrick is building a way for individuals to own a fraction of a real, leased data center, starting at US$1,000.</p>
+        <div class="row">
+          <a class="btn" href="#waitlist">Join the waitlist</a>
+          <a class="link" href="#how">How it would work</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · SCALE (counters tick on entry: outside any act on purpose) -->
+  <section class="sc-section scale" id="scale" data-sheet="A-02" data-sheet-name="Scale">
+    <div class="sc-wrap">
+      <div class="sc-stack" data-sc-in>
+        <span class="mono ink-soft">A-02 · Scale</span>
+        <h2>Every prompt, stream and payment runs through a building. The world is building a lot more of them.</h2>
+      </div>
+      <dl class="schedule" data-sc-in data-sc-stagger="90">
+        <div>
+          <dt>$<span data-sc-count="0 6.7" data-sc-count-ms="1500">6.7</span><small>trillion</small></dt>
+          <dd><p>Worldwide investment McKinsey estimates data centers will need by 2030 to keep up with demand for compute.</p>
+            <a class="src link" href="https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-cost-of-compute-a-7-trillion-dollar-race-to-scale-data-centers" rel="noopener">McKinsey, 2025</a></dd>
+        </div>
+        <div>
+          <dt>~<span data-sc-count="0 70" data-sc-count-ms="1500">70</span><small>%</small></dt>
+          <dd><p>Share of data center capacity demand expected to come from AI workloads by 2030, at the midpoint of McKinsey's scenarios.</p>
+            <a class="src link" href="https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/ai-power-expanding-data-center-capacity-to-meet-growing-demand" rel="noopener">McKinsey, 2024</a></dd>
+        </div>
+        <div>
+          <dt>$<span data-sc-count="0 500" data-sc-count-ms="1500">500</span><small>billion</small></dt>
+          <dd><p>Planned over four years for Stargate alone, a single AI infrastructure project backed by OpenAI, SoftBank, Oracle and MGX.</p>
+            <a class="src link" href="https://openai.com/index/announcing-the-stargate-project/" rel="noopener">OpenAI, 2025</a></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 3 · ACCESS -->
+  <section class="access" id="access" data-sc-act="pin" data-sc-span="2.2" data-sheet="A-03" data-sheet-name="Access">
+    <div data-sc-stage>
+      <svg class="access__draw draw" id="accessDraw" viewBox="0 0 700 380" role="img" aria-label="Elevation of a data center, crossed by restricted hatching"></svg>
+      <div class="access__lines">
+        <p data-sc-cue="0 0.3 0">A data center is one of the most valuable kinds of building in the AI era.</p>
+        <p data-sc-cue="0.26 0.58">Owning one is built for institutions: infrastructure funds, cloud giants and the operators themselves.</p>
+        <p data-sc-cue="0.54 0.84">Individuals mostly get in sideways, through listed shares that pool many buildings at once.</p>
+        <p data-sc-cue="0.8 1">Skybrick wants to make <em>the building itself</em> ownable. One brick at a time.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · IDEA -->
+  <section class="sc-section idea" id="idea" data-sc-act="flow" data-sheet="A-04" data-sheet-name="The idea">
+    <div class="sc-wrap">
+      <div class="sc-stack" data-sc-in data-sc-stagger="70">
+        <span class="mono ink-soft">A-04 · The idea</span>
+        <h2>Split one building into thousands of bricks.</h2>
+        <p class="sc-body">Skybrick would hold a leased data center, or a stake in one, inside its own legal entity and divide that ownership into small, equal fractions. Each fraction is a brick, and each brick carries its share of the building's lease income.</p>
+      </div>
+      <figure class="idea__fig">
+        <svg class="draw" id="ideaSolid" viewBox="0 0 700 380" aria-hidden="true"></svg>
+        <div class="top" data-sc-reveal="left" data-sc-reveal-at="0.22 0.6">
+          <svg class="draw" id="ideaGrid" viewBox="0 0 700 380" role="img" aria-label="The same building divided into a grid of bricks, one highlighted in orange"></svg>
+        </div>
+        <figcaption class="mono ink-soft">Elevation. Illustrative, not a real facility.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 5 · HOW IT WOULD WORK -->
+  <section class="how" id="how" data-sc-act="pan" data-sc-span="3.6" data-sheet="A-05" data-sheet-name="How it would work">
+    <div data-sc-stage>
+      <div class="rail" data-sc-pan="0.04">
+        <div class="rail__lead">
+          <span class="mono ink-soft">A-05 · Planned model</span>
+          <h2>How it would work</h2>
+          <p class="sc-body">Five steps from a real building to income in your account. This is the plan Skybrick is validating, not a live service.</p>
+        </div>
+        <article class="step">
+          <svg class="draw" viewBox="0 0 240 120" aria-hidden="true">
+            <polygon points="20,70 90,40 160,70 90,100"/><polyline points="20,70 20,52 90,22 160,52 160,70"/><line x1="90" y1="22" x2="90" y2="40"/>
+            <rect x="178" y="30" width="44" height="58"/><line x1="186" y1="44" x2="214" y2="44"/><line x1="186" y1="54" x2="214" y2="54"/><line x1="186" y1="64" x2="206" y2="64"/>
+          </svg>
+          <span class="mono ink-soft">Step 1</span><h3>Source</h3>
+          <p>Skybrick finds data centers that already have enterprise tenants on long-term leases, together with the operators who run them.</p>
+        </article>
+        <article class="step">
+          <svg class="draw" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="30" y="14" width="180" height="96" rx="10" class="dash"/>
+            <polygon points="60,70 120,44 180,70 120,96"/><polyline points="60,70 60,56 120,30 180,56 180,70"/><line x1="120" y1="30" x2="120" y2="44"/>
+          </svg>
+          <span class="mono ink-soft">Step 2</span><h3>Structure</h3>
+          <p>Each facility, or a stake in it, sits in its own legal entity, so owners hold a share of that asset and nothing else.</p>
+        </article>
+        <article class="step">
+          <svg class="draw" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="30" y="20" width="180" height="84"/>
+            <line x1="66" y1="20" x2="66" y2="104"/><line x1="102" y1="20" x2="102" y2="104"/><line x1="138" y1="20" x2="138" y2="104"/><line x1="174" y1="20" x2="174" y2="104"/>
+            <line x1="30" y1="48" x2="210" y2="48"/><line x1="30" y1="76" x2="210" y2="76"/>
+            <rect x="139" y="49" width="34" height="26" class="brick-fill"/>
+          </svg>
+          <span class="mono ink-soft">Step 3</span><h3>Bricks</h3>
+          <p>The entity is divided into equal fractions called bricks. The planned minimum is US$1,000.</p>
+        </article>
+        <article class="step">
+          <svg class="draw" viewBox="0 0 240 120" aria-hidden="true">
+            <polygon points="16,66 56,48 96,66 56,84"/><polyline points="16,66 16,54 56,36 96,54 96,66"/>
+            <line x1="104" y1="60" x2="150" y2="60" class="dash"/><polyline points="144,54 150,60 144,66"/>
+            <rect x="164" y="28" width="22" height="16" class="brick-fill"/><rect x="198" y="52" width="22" height="16" class="brick-fill"/><rect x="164" y="76" width="22" height="16" class="brick-fill"/>
+          </svg>
+          <span class="mono ink-soft">Step 4</span><h3>Income</h3>
+          <p>Tenants pay rent to the entity. After operating costs and fees, income is shared among brick owners in proportion to what they hold.</p>
+        </article>
+        <article class="step">
+          <svg class="draw" viewBox="0 0 240 120" aria-hidden="true">
+            <rect x="40" y="44" width="40" height="30" class="brick-fill"/><rect x="160" y="44" width="40" height="30"/>
+            <path d="M92 50 C112 34, 128 34, 148 50"/><polyline points="142,44 148,50 141,55"/>
+            <path d="M148 70 C128 86, 112 86, 92 70"/><polyline points="98,76 92,70 99,65"/>
+          </svg>
+          <span class="mono ink-soft">Step 5</span><h3>Exit</h3>
+          <p>Owners could sell bricks to other members on the platform, under the rules of each offering.</p>
+        </article>
+        <div class="rail__note">
+          <span class="mono ink-soft">Note</span>
+          <p>Every step depends on a legal route that is still being defined. Until it exists, Skybrick does not accept money.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · POWER ON (the peak) -->
+  <section class="power" id="power" data-sc-act="pin" data-sc-span="3.2" data-sheet="A-06" data-sheet-name="Power on">
+    <div data-sc-stage>
+      <canvas id="hall" aria-hidden="true"></canvas>
+      <span class="power__label mono" id="hallLabel">Illustrative facility</span>
+      <div class="power__copy">
+        <div data-sc-cue="0 0.26 0"><p class="big">Power on.</p></div>
+        <div data-sc-cue="0.24 0.6"><p class="big">Every brick is a share of one real building.</p><p class="small">Thousands of owners, one facility, one lease.</p></div>
+        <div data-sc-cue="0.58 1">
+          <p class="big">This one could be yours.</p>
+          <p class="small">Brick <span class="power__coord" id="hallCoord">R07-C21</span>. Click any lit brick to choose another. It goes with you to the waitlist.</p>
+          <button class="btn btn--ghost" type="button" id="pickAnother">Pick another</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · PLAINLY -->
+  <section class="sc-section plain" id="plainly" data-sheet="A-07" data-sheet-name="Plainly">
+    <div class="sc-wrap">
+      <div class="plain__head sc-stack" data-sc-in>
+        <span class="mono ink-soft">A-07 · Notes</span>
+        <h2>Where Skybrick is, plainly.</h2>
+      </div>
+      <div class="plain__col" data-sc-in>
+        <span class="mono ink-soft">Status</span>
+        <h3>Pre-launch</h3>
+        <p>There is no platform, no fund and no offering yet. Skybrick is defining the legal route to offer fractions to individual investors.</p>
+        <p>Nothing on this page is an offer to sell securities or a solicitation to buy them. No returns are promised: data centers, like any real asset, can lose value.</p>
+      </div>
+      <div class="plain__col" data-sc-in>
+        <span class="mono ink-soft">Planned fees · draft</span>
+        <h3>How Skybrick would earn</h3>
+        <ul>
+          <li><b>2%</b><span>on each purchase or sale of bricks</span></li>
+          <li><b>3%</b><span>per year on assets under management</span></li>
+          <li><b>Fee</b><span>from operators, on financing arranged through Skybrick</span></li>
+        </ul>
+        <p style="margin-top:0.9rem">Draft figures, subject to change after legal and market validation.</p>
+      </div>
+      <div class="plain__col" data-sc-in>
+        <span class="mono ink-soft">Founder</span>
+        <h3>Rodrigo Hernandez</h3>
+        <p>Rodrigo has worked in cloud infrastructure since 2019 and today leads revenue at iNBest Cloud, a cloud services firm in Mexico. He holds AWS, Google Cloud and Azure certifications and was a YLAI Fellow in 2024. Skybrick is his independent project.</p>
+        <p><a class="link" href="https://www.linkedin.com/in/rod-hernandez" rel="noopener">LinkedIn</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · WAITLIST (last act; holds) -->
+  <section class="close" id="waitlist" data-sc-act="pin" data-sc-span="1.25" data-sheet="A-08" data-sheet-name="Waitlist">
+    <div data-sc-stage>
+      <div class="close__main">
+        <div data-sc-cue="0.04">
+          <span class="mono ink-soft">A-08 · Issued for comment</span>
+          <h2>Reserve your brick.</h2>
+          <p>Join the waitlist to hear when Skybrick has something real to show: the legal route, the first facility and the date it opens.</p>
+          <a class="btn" id="joinMail" href="mailto:hello@skybrick.io?subject=Skybrick%20waitlist">Join the waitlist</a>
+          <p class="close__note mono ink-soft" id="joinNote">Opens your email app.</p>
+        </div>
+        <svg class="close__draw draw" id="closeDraw" viewBox="0 0 1000 640" role="img" aria-label="The finished data center drawing with one orange brick set into its wall"></svg>
+      </div>
+      <footer class="foot">
+        <img src="assets/skybrick-ink.png" width="504" height="168" alt="Skybrick">
+        <p><a class="link" href="mailto:hello@skybrick.io">hello@skybrick.io</a></p>
+        <p>Av. Union 163, Guadalajara, Jalisco, Mexico</p>
+        <p class="legal">Skybrick is a pre-launch concept. This page is for information only and is not an offer to sell, or a solicitation of an offer to buy, any security. Figures from third parties are cited at their source. Rev. A, December 2026.</p>
+      </footer>
+    </div>
+  </section>
+
+</main>
+
+<script src="scrollcraft.js"></script>
+<script>ScrollCraft.mount(document.body);</script>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = matchMedia('(hover: hover) and (pointer: fine)');
+  var small = matchMedia('(max-width: 860px)');
+  var NS = 'http://www.w3.org/2000/svg';
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var seg = function (p, a, b) { return clamp((p - a) / (b - a), 0, 1); };
+  var easeOut = function (t) { return 1 - Math.pow(1 - t, 3); };
+  var easeInOut = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  var actP = function (el) { return parseFloat(el.style.getPropertyValue('--sc-p')) || 0; };
+  var f = function (n) { return n.toFixed(1); };
+
+  /* ------------------------------------------------ isometric data hall --
+     One drawing, used twice: the cover (draws itself, brick travels in) and
+     the close (finished, brick seated). Decorative; the copy carries meaning. */
+  var C30 = 0.8660254, S30 = 0.5;
+  function makeIso(s, ox, oy) {
+    return function (x, y, z) { return [ox + (x - y) * C30 * s, oy + (x + y) * S30 * s - z * s]; };
+  }
+  function poly(P) { return P.map(function (p) { return f(p[0]) + ',' + f(p[1]); }).join(' '); }
+
+  function buildHall(svg, opts) {
+    var P = makeIso(44, 470, 214);
+    var L = 10, D = 6, H = 2.4;
+    var out = [], i = 0;
+    function add(tag, attrs, cls) {
+      var a = Object.keys(attrs).map(function (k) { return k + '="' + attrs[k] + '"'; }).join(' ');
+      out.push('<' + tag + ' ' + a + (cls ? ' class="' + cls + '"' : '') + ' pathLength="1" data-d style="--i:' + (i++) + '"/>');
+    }
+    function face(pts, cls) { add('polygon', { points: poly(pts) }, cls); }
+    function line(a, b, cls) { add('line', { x1: f(a[0]), y1: f(a[1]), x2: f(b[0]), y2: f(b[1]) }, cls); }
+
+    // ground plate
+    face([P(-0.7, -0.7, 0), P(L + 0.7, -0.7, 0), P(L + 0.7, D + 0.7, 0), P(-0.7, D + 0.7, 0)], 'soft dash');
+    // massing: top, front-left (y = D), right (x = L)
+    face([P(0, 0, H), P(L, 0, H), P(L, D, H), P(0, D, H)]);
+    face([P(0, D, 0), P(L, D, 0), P(L, D, H), P(0, D, H)]);
+    face([P(L, 0, 0), P(L, D, 0), P(L, D, H), P(L, 0, H)]);
+    // parapet line
+    line(P(0.15, D, H - 0.18), P(L, D, H - 0.18), 'soft');
+    line(P(L, 0.15, H - 0.18), P(L, D, H - 0.18), 'soft');
+    // facade panels on the long face; the slot (col 6, row 1) is left for the brick
+    var slot = { c: 6, r: 1 };
+    for (var r = 0; r < 3; r++) {
+      for (var c = 0; c < 10; c++) {
+        var x0 = c + 0.12, x1 = c + 0.88, z0 = r * 0.72 + 0.12, z1 = r * 0.72 + 0.72;
+        var isSlot = (c === slot.c && r === slot.r);
+        face([P(x0, D, z0), P(x1, D, z0), P(x1, D, z1), P(x0, D, z1)], isSlot ? 'soft dash' : 'soft');
+      }
+    }
+    // short face: louvers and a loading door
+    for (var y = 0.5; y < D - 0.4; y += 0.42) line(P(L, y, 0.95), P(L, y, 1.95), 'soft');
+    face([P(L, 4.4, 0), P(L, 5.5, 0), P(L, 5.5, 0.78), P(L, 4.4, 0.78)]);
+    // rooftop cooling units with fans
+    [1, 4, 7].forEach(function (ux) {
+      var a = ux, b = ux + 2, y0 = 1.4, y1 = 4.4, z0 = H, z1 = H + 0.5;
+      face([P(a, y0, z1), P(b, y0, z1), P(b, y1, z1), P(a, y1, z1)]);
+      face([P(a, y1, z0), P(b, y1, z0), P(b, y1, z1), P(a, y1, z1)]);
+      face([P(b, y0, z0), P(b, y1, z0), P(b, y1, z1), P(b, y0, z1)]);
+      [a + 0.55, a + 1.45].forEach(function (cx) {
+        [2.2, 3.6].forEach(function (cy) {
+          var pts = [];
+          for (var k = 0; k < 24; k++) { var t = k / 24 * Math.PI * 2; pts.push(P(cx + Math.cos(t) * 0.34, cy + Math.sin(t) * 0.34, z1)); }
+          face(pts, 'soft');
+        });
+      });
+    });
+    // dimension line along the long face
+    var d0 = P(0, D + 1.25, 0), d1 = P(L, D + 1.25, 0);
+    line(d0, d1, 'soft');
+    line(P(0, D + 0.85, 0), P(0, D + 1.55, 0), 'soft');
+    line(P(L, D + 0.85, 0), P(L, D + 1.55, 0), 'soft');
+
+    // callouts (leaders + labels): drawn by scroll on the cover, static on the close
+    var notes = [];
+    function note(anchor, dx, dy, text, id) {
+      var e = [anchor[0] + dx, anchor[1] + dy];
+      var tx = e[0] + (dx >= 0 ? 8 : -8);
+      notes.push('<g class="note" data-note="' + id + '">' +
+        '<circle cx="' + f(anchor[0]) + '" cy="' + f(anchor[1]) + '" r="2.4"/>' +
+        '<polyline points="' + f(anchor[0]) + ',' + f(anchor[1]) + ' ' + f(e[0]) + ',' + f(e[1]) + ' ' + f(e[0] + (dx >= 0 ? 34 : -34)) + ',' + f(e[1]) + '"/>' +
+        '<text x="' + f(tx + (dx >= 0 ? 34 : -34)) + '" y="' + f(e[1] + 4) + '" text-anchor="' + (dx >= 0 ? 'start' : 'end') + '">' + text + '</text></g>');
+    }
+    note(P(5, 2.9, H + 0.5), 60, -74, 'COOLING', 'cool');
+    note(P(L, 2.6, 1.5), 8, 52, 'LEASED TO TENANTS', 'lease');
+    var sc = P(slot.c + 0.5, D, slot.r * 0.72 + 0.42);
+    note(sc, -150, 96, 'ONE BRICK', 'brick');
+    var mid = P(L * 0.78, D + 1.25, 0);
+    notes.push('<g class="note" data-note="dim"><text x="' + f(mid[0] - 10) + '" y="' + f(mid[1] + 22) + '" text-anchor="middle">ONE FACILITY</text></g>');
+
+    // the brick, as a parallelogram exactly over the slot
+    var bx0 = slot.c + 0.12, bx1 = slot.c + 0.88, bz0 = slot.r * 0.72 + 0.12, bz1 = slot.r * 0.72 + 0.72;
+    var brickPts = [P(bx0, D, bz0), P(bx1, D, bz0), P(bx1, D, bz1), P(bx0, D, bz1)];
+    var brick = '<g id="' + opts.brickId + '"><polygon points="' + poly(brickPts) + '" class="brick-fill"/></g>';
+
+    svg.innerHTML = '<g class="hall">' + out.join('') + '</g><g class="notes">' + notes.join('') + '</g>' + brick;
+    return { slotCenter: sc };
+  }
+
+  var cover = document.getElementById('top');
+  var coverSvg = document.getElementById('coverDraw');
+  buildHall(coverSvg, { brickId: 'coverBrick' });
+  buildHall(document.getElementById('closeDraw'), { brickId: 'closeBrick' });
+  var coverBrick = document.getElementById('coverBrick');
+  var coverNotes = coverSvg.querySelectorAll('.note');
+
+  /* ---------------------------------------------------- elevations --- */
+  function elevation(mode) {
+    var o = [];
+    var bx = 40, by = 130, bw = 620, bh = 200;
+    o.push('<line x1="0" y1="' + (by + bh) + '" x2="700" y2="' + (by + bh) + '"/>');
+    [[90, 230], [280, 420], [470, 610]].forEach(function (u) {
+      o.push('<rect x="' + u[0] + '" y="' + (by - 30) + '" width="' + (u[1] - u[0]) + '" height="30"/>');
+      for (var x = u[0] + 12; x < u[1] - 6; x += 12) o.push('<line class="soft" x1="' + x + '" y1="' + (by - 24) + '" x2="' + x + '" y2="' + (by - 6) + '"/>');
+    });
+    if (mode === 'solid') {
+      o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" style="fill:#22272B"/>');
+      return o.join('');
+    }
+    o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '"/>');
+    var cols = 12, rows = 4, gx = 6, gy = 6;
+    var cw = (bw - 40 - gx * (cols - 1)) / cols, ch = (bh - 40 - gy * (rows - 1)) / rows;
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var x = bx + 20 + c * (cw + gx), y = by + 20 + r * (ch + gy);
+      var lit = (mode === 'grid' && c === 8 && r === 1);
+      o.push('<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(cw) + '" height="' + f(ch) + '"' + (lit ? ' class="brick-fill"' : (mode === 'grid' ? '' : ' class="soft"')) + '/>');
+    }
+    if (mode === 'hatch') {
+      o.push('<rect id="hatchRect" x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" style="fill:url(#hatch);stroke:none;opacity:0"/>');
+      var labels = [['INFRASTRUCTURE FUNDS', 40, 46, 'start'], ['CLOUD GIANTS', 350, 30, 'middle'], ['OPERATORS', 660, 46, 'end']];
+      labels.forEach(function (l, k) {
+        o.push('<g class="who" data-k="' + k + '" style="opacity:0"><text x="' + l[1] + '" y="' + l[2] + '" text-anchor="' + l[3] + '">' + l[0] + '</text>' +
+          '<line class="soft dash" x1="' + l[1] + '" y1="' + (l[2] + 8) + '" x2="' + (k === 1 ? 350 : (k === 0 ? 120 : 580)) + '" y2="' + (by - 34) + '"/></g>');
+      });
+    }
+    return o.join('');
+  }
+  document.getElementById('accessDraw').innerHTML = elevation('hatch');
+  document.getElementById('ideaSolid').innerHTML = elevation('solid');
+  document.getElementById('ideaGrid').innerHTML = elevation('grid');
+  var access = document.getElementById('access');
+  var hatchRect = document.getElementById('hatchRect');
+  var who = document.querySelectorAll('#accessDraw .who');
+
+  /* ------------------------------------------------- title block nav --- */
+  var sheets = Array.prototype.slice.call(document.querySelectorAll('[data-sheet]'));
+  var idx = document.getElementById('tbIndex');
+  var tbSheet = document.getElementById('tbSheet');
+  var details = document.querySelector('.tb__sheet');
+  idx.innerHTML = sheets.map(function (s) {
+    return '<li><a href="#' + s.id + '"><span class="mono">' + s.dataset.sheet + '</span><span>' + s.dataset.sheetName + '</span></a></li>';
+  }).join('');
+  idx.addEventListener('click', function (e) { if (e.target.closest('a')) details.open = false; });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.tb__sheet')) details.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') details.open = false; });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      var s = en.target;
+      tbSheet.textContent = s.dataset.sheet + ' · ' + s.dataset.sheetName;
+      idx.querySelectorAll('a').forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + s.id ? 'true' : 'false'); });
+    });
+  }, { rootMargin: '-50% 0px -50% 0px' });
+  sheets.forEach(function (s) { io.observe(s); });
+
+  /* ----------------------------------------------------- your brick ---
+     The signature move: a brick is assigned at the peak, the visitor can
+     choose another, and it rides along in the title block to the email. */
+  var tbBrick = document.getElementById('tbBrick');
+  var tbBrickVal = document.getElementById('tbBrickVal');
+  var hallCoord = document.getElementById('hallCoord');
+  var joinMail = document.getElementById('joinMail');
+  var joinNote = document.getElementById('joinNote');
+  var mine = null;
+  function label(b) { return 'R' + String(b.r + 1).padStart(2, '0') + '-C' + String(b.c + 1).padStart(2, '0'); }
+  function setMine(b, announce) {
+    mine = b;
+    var l = label(b);
+    hallCoord.textContent = l;
+    tbBrickVal.textContent = l;
+    if (announce !== null) tbBrick.hidden = false;
+    var subject = 'Skybrick waitlist, brick ' + l;
+    var body = 'Hi Rodrigo,\n\nI would like to join the Skybrick waitlist.\nMy brick: ' + l + '\n\nName:\nCity and country:\n';
+    joinMail.href = 'mailto:hello@skybrick.io?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    joinNote.textContent = 'Opens your email app. Brick ' + l + ' goes with it.';
+    if (announce) hallDirty = true;
+  }
+
+  /* ---------------------------------------------- the hall (peak) --- */
+  var power = document.getElementById('power');
+  var hall = document.getElementById('hall');
+  var hallLabel = document.getElementById('hallLabel');
+  var ctx = hall.getContext('2d');
+  var cols, rows, cells = [], cw, ch, gap, hallDirty = true, lastPowerP = -1;
+  function seeded(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+  function layoutHall() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = hall.clientWidth, h = hall.clientHeight;
+    hall.width = Math.round(w * dpr); hall.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = small.matches ? 18 : 36;
+    gap = small.matches ? 3 : 4;
+    cw = (w - gap * (cols - 1)) / cols;
+    ch = cw * 0.62;
+    rows = Math.max(6, Math.floor((h + gap) / (ch + gap)));
+    cells = [];
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var k = r * cols + c;
+      // rows power up from the floor to the ceiling, with jitter inside each row
+      var t = 0.2 + 0.4 * ((rows - 1 - r) / Math.max(1, rows - 1)) + seeded(k + 1) * 0.07;
+      cells.push({ r: r, c: c, t: t, tone: 0.55 + seeded(k + 99) * 0.45 });
+    }
+    hallLabel.textContent = 'Illustrative facility, divided into ' + (rows * cols).toLocaleString('en-US') + ' bricks';
+    if (!mine || mine.r >= rows || mine.c >= cols) setMine({ r: Math.floor(rows * 0.45), c: Math.floor(cols * 0.62) }, null);
+    hallDirty = true;
+  }
+  function drawHall(p) {
+    var w = hall.clientWidth, h = hall.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    var mineOn = reduce ? 1 : easeOut(seg(p, 0.56, 0.66));
+    var oy = h - rows * (ch + gap) + gap;
+    for (var i = 0; i < cells.length; i++) {
+      var cell = cells[i];
+      var x = cell.c * (cw + gap), y = oy + cell.r * (ch + gap);
+      var on = reduce ? 1 : seg(p, cell.t, cell.t + 0.05);
+      var isMine = mine && cell.r === mine.r && cell.c === mine.c;
+      if (isMine && mineOn > 0) {
+        var g = ctx.createLinearGradient(x, y, x + cw, y + ch);
+        g.addColorStop(0, '#FF3933'); g.addColorStop(1, '#FF874A');
+        ctx.globalAlpha = 1; ctx.fillStyle = '#1B2024'; ctx.fillRect(x, y, cw, ch);
+        ctx.globalAlpha = mineOn; ctx.fillStyle = g; ctx.fillRect(x, y, cw, ch);
+        ctx.globalAlpha = mineOn; ctx.strokeStyle = '#FF874A'; ctx.lineWidth = 1;
+        ctx.strokeRect(x - 4.5, y - 4.5, cw + 9, ch + 9);
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      ctx.fillStyle = '#1B2024';
+      ctx.fillRect(x, y, cw, ch);
+      if (on > 0) {
+        ctx.globalAlpha = on * (0.28 + 0.34 * cell.tone);
+        ctx.fillStyle = '#E9ECE6';
+        ctx.fillRect(x, y, cw, ch);
+        // the status light on each brick
+        ctx.globalAlpha = on;
+        ctx.fillStyle = '#F4F6F1';
+        ctx.fillRect(x + cw - 6, y + ch / 2 - 1, 2.5, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  hall.addEventListener('click', function (e) {
+    var rect = hall.getBoundingClientRect();
+    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    var oy = rect.height - rows * (ch + gap) + gap;
+    var c = Math.floor(x / (cw + gap)), r = Math.floor((y - oy) / (ch + gap));
+    if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+    setMine({ r: r, c: c }, true);
+  });
+  document.getElementById('pickAnother').addEventListener('click', function () {
+    var r, c;
+    do { r = Math.floor(Math.random() * rows); c = Math.floor(Math.random() * cols); } while (mine && r === mine.r && c === mine.c);
+    setMine({ r: r, c: c }, true);
+  });
+  // Reaching the hall sets the brick on the title block, so it travels with the reader.
+  new IntersectionObserver(function (en) { if (en[0].isIntersecting && mine) setMine(mine, false); }, { threshold: 0.25 }).observe(power);
+
+  /* --------------------------------------------- pointer (fine only) --- */
+  var mx = 0, my = 0, tmx = 0, tmy = 0;
+  window.addEventListener('pointermove', function (e) {
+    if (!fine.matches || reduce) return;
+    tmx = e.clientX / innerWidth - 0.5; tmy = e.clientY / innerHeight - 0.5;
+  }, { passive: true });
+
+  /* ------------------------------------------------------ rAF loop --- */
+  var grid = cover.querySelector('.cover__grid');
+  var bldg = cover.querySelector('.cover__bldg');
+  var tool = cover.querySelector('.cover__tool');
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.how .step, .how .rail__note'));
+  var how = document.getElementById('how');
+  var brickFrom = { x: 220, y: -250, s: 1.9 };
+
+  function frame() {
+    mx += (tmx - mx) * 0.08; my += (tmy - my) * 0.08;
+    var p = actP(cover);
+    if (!reduce) {
+      grid.style.transform = 'translate3d(' + f(-mx * 8) + 'px,' + f(-p * 26 - my * 8) + 'px,0)';
+      bldg.style.transform = 'translate3d(' + f(-mx * 16) + 'px,' + f(-p * 64 - my * 12) + 'px,0) scale(' + (1 + p * 0.05).toFixed(4) + ')';
+      tool.style.transform = 'translate3d(' + f(-mx * 34) + 'px,' + f(-p * 190 - my * 22) + 'px,0) rotate(' + f(-6 + p * 5) + 'deg)';
+      // the brick travels from where the logo keeps it (up and to the right) into its slot
+      var t = easeInOut(seg(p, 0.16, 0.7));
+      var bx = brickFrom.x * (1 - t) + mx * -10 * (1 - t), by = brickFrom.y * (1 - t), bs = brickFrom.s + (1 - brickFrom.s) * t;
+      coverBrick.setAttribute('transform', 'translate(' + f(bx) + ' ' + f(by) + ')');
+      coverBrick.firstChild.style.transformBox = 'fill-box';
+      coverBrick.firstChild.style.transformOrigin = 'center';
+      coverBrick.firstChild.style.transform = 'scale(' + bs.toFixed(3) + ')';
+      coverNotes.forEach(function (n) {
+        var id = n.dataset.note;
+        var a = id === 'brick' ? seg(p, 0.66, 0.78) : id === 'dim' ? seg(p, 0.08, 0.22) : seg(p, 0.22, 0.4);
+        n.style.opacity = a.toFixed(3);
+      });
+    }
+    // access: restriction closes in, then thins as the turn arrives
+    var pa = actP(access);
+    if (hatchRect) hatchRect.style.opacity = (seg(pa, 0.12, 0.5) * 0.85 - seg(pa, 0.8, 0.98) * 0.6).toFixed(3);
+    who.forEach(function (w, k) { w.style.opacity = (seg(pa, 0.28 + k * 0.05, 0.4 + k * 0.05) - seg(pa, 0.82, 0.96) * 0.7).toFixed(3); });
+    // how: items settle in sequence as the rail arrives
+    if (!reduce) {
+      var ph = actP(how);
+      steps.forEach(function (s, k) { s.style.setProperty('--settle', (0.55 + 0.45 * seg(ph, k * 0.14 - 0.06, k * 0.14 + 0.1)).toFixed(3)); });
+    }
+    // the hall
+    var pp = actP(power);
+    if (hallDirty || Math.abs(pp - lastPowerP) > 0.0005) { drawHall(pp); lastPowerP = pp; hallDirty = false; }
+    requestAnimationFrame(frame);
+  }
+
+  function start() {
+    layoutHall();
+    if (reduce) {
+      coverNotes.forEach(function (n) { n.style.opacity = 1; });
+      root.classList.add('is-drawn');
+    } else {
+      requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add('is-drawn'); }); });
+    }
+    requestAnimationFrame(frame);
+  }
+  var rT;
+  window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(layoutHall, 120); });
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+})();
+</script>
+</body>
+</html>
